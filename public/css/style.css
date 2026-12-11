@@ -1,0 +1,151 @@
+/* Fresco y Cero - estilo de mercado: papel, tinta y etiquetas de precio */
+:root {
+  --papel: #f5efe3;
+  --blanco: #fffdf8;
+  --tinta: #10253a;
+  --coral: #ff5b3a;
+  --sol: #ffc93c;
+  --menta: #7ee0b0;
+  --suave: #5d7083;
+  --borde: 2px solid var(--tinta);
+  --sombra: 4px 4px 0 var(--tinta);
+}
+* { -webkit-tap-highlight-color: transparent; }
+body { background: var(--papel); color: var(--tinta); font-family: "DM Sans", system-ui, sans-serif; font-size: 1rem; }
+h1, h2, h3, .marca { font-family: "Archivo Black", "DM Sans", sans-serif; font-weight: 400; letter-spacing: -0.5px; color: var(--tinta); }
+h1 { font-size: 2rem; margin: 6px 0 18px; }
+h2 { font-size: 1.35rem; margin: 28px 0 8px; }
+a { color: var(--tinta); text-decoration-color: var(--coral); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+small { color: var(--suave); }
+
+/* Encabezado */
+header { position: sticky; top: 0; z-index: 20; background: var(--papel); border-bottom: var(--borde);
+  padding: 10px 22px; display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: space-between; align-items: center; margin-bottom: 26px; }
+header strong { display: flex; align-items: center; gap: 10px; font-family: "Archivo Black", sans-serif; font-weight: 400; font-size: 1.2rem; }
+header strong .pez { width: 46px; color: var(--coral); stroke-width: 6; }
+header nav { display: flex; flex-wrap: wrap; gap: 4px; }
+header nav a { text-decoration: none; padding: 6px 14px; border-radius: 999px; font-weight: 700; border: 2px solid transparent; }
+header nav a:hover { border-color: var(--tinta); }
+header nav a.activo { background: var(--tinta); color: var(--papel); }
+header span { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+
+/* Botones y formularios */
+.btn { border-radius: 12px; font-weight: 700; border: var(--borde) !important; box-shadow: 3px 3px 0 var(--tinta); transition: transform 0.1s, box-shadow 0.1s; }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--tinta); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--tinta); }
+.btn-success { background: var(--coral) !important; color: var(--tinta) !important; }
+.btn-light { background: var(--blanco) !important; color: var(--tinta) !important; }
+.btn-outline-success, .btn-outline-secondary { background: var(--blanco) !important; color: var(--tinta) !important; }
+.btn-outline-danger { background: var(--blanco) !important; color: #b3261e !important; border-color: #b3261e !important; box-shadow: 3px 3px 0 #b3261e; }
+.btn-sm { box-shadow: 2px 2px 0 var(--tinta); }
+.form-control, .form-select { border: var(--borde); border-radius: 12px; background-color: var(--blanco); color: var(--tinta); }
+.form-control:focus, .form-select:focus { border-color: var(--tinta); box-shadow: 0 0 0 4px var(--sol); }
+.form-label { font-weight: 700; }
+.input-group > .form-control { border-radius: 12px 0 0 12px; }
+.input-group > .btn { border-radius: 0 12px 12px 0; box-shadow: none; }
+
+/* Portada del catálogo */
+.marquesina { overflow: hidden; background: var(--tinta); color: var(--papel); border-radius: 14px; margin-bottom: 18px;
+  font-family: "Archivo Black", sans-serif; letter-spacing: 1px; font-size: 0.85rem; white-space: nowrap; }
+.marquesina div { display: inline-block; padding: 9px 0; animation: correr 28s linear infinite; }
+.marquesina span { padding: 0 22px; }
+.marquesina span:nth-child(even) { color: var(--sol); }
+@keyframes correr { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .marquesina div { animation: none; } }
+
+.portada { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; align-items: center; background: var(--sol); border: var(--borde);
+  border-radius: 22px; box-shadow: 6px 6px 0 var(--tinta); padding: 34px 38px; margin-bottom: 26px; overflow: hidden; }
+.portada .sobretitulo { display: inline-block; background: var(--tinta); color: var(--papel); font-weight: 700; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; }
+.portada h1 { font-size: 3rem; line-height: 1.02; margin: 14px 0; }
+.portada h1 span { color: var(--coral); -webkit-text-stroke: 2px var(--tinta); }
+.portada p { max-width: 440px; font-size: 1.05rem; margin: 0; }
+.portada-arte { position: relative; display: flex; justify-content: center; }
+.portada-arte .pez { width: 100%; max-width: 330px; color: var(--tinta); stroke-width: 2.4; transform: rotate(-6deg); }
+.sello { position: absolute; right: 0; bottom: -6px; background: var(--coral); border: var(--borde); border-radius: 50%;
+  width: 118px; height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  font-family: "Archivo Black", sans-serif; font-size: 1.7rem; line-height: 1; transform: rotate(10deg); box-shadow: 3px 3px 0 var(--tinta); }
+.sello small { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 0.68rem; color: var(--tinta); margin-top: 3px; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+
+/* Pantalla de entrada (login y registro) */
+.inicio { background: var(--papel); }
+.inicio-grid { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+.inicio-arte { background: var(--tinta); color: var(--papel); padding: 48px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+.inicio-arte .marca { display: flex; align-items: center; gap: 12px; font-size: 1.3rem; color: var(--papel); }
+.inicio-arte .marca .pez { width: 56px; color: var(--coral); stroke-width: 5; }
+.inicio-arte h1 { color: var(--papel); font-size: 3.4rem; line-height: 1; margin: 0 0 14px; }
+.inicio-arte h1 span { color: var(--sol); }
+.inicio-arte p { max-width: 380px; opacity: 0.85; font-size: 1.05rem; }
+.inicio-arte .pez-grande { position: absolute; right: -80px; bottom: 30px; width: 460px; color: rgba(245, 239, 227, 0.14); stroke-width: 1.6; transform: rotate(-8deg); }
+.inicio-form { display: flex; align-items: center; justify-content: center; padding: 30px 20px; }
+.inicio-form .caja { margin: 0; }
+@media (max-width: 800px) { .inicio-grid { grid-template-columns: 1fr; } .inicio-arte { padding: 28px; min-height: 260px; } .inicio-arte h1 { font-size: 2.3rem; } .inicio-arte .pez-grande { width: 280px; } }
+
+/* Cajas y tarjetas */
+.caja { width: 100%; max-width: 420px; margin: 48px auto; background: var(--blanco); padding: 30px; border: var(--borde); border-radius: 20px; box-shadow: 6px 6px 0 var(--tinta); }
+.caja h2 { margin: 0 0 18px; font-size: 1.6rem; }
+.caja.ancha { max-width: 560px; margin-top: 0; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; margin-bottom: 22px; }
+.tarjeta { background: var(--blanco); border: var(--borde); border-radius: 18px; padding: 16px; box-shadow: var(--sombra); }
+.producto { padding: 0; overflow: hidden; transition: transform 0.12s, box-shadow 0.12s; }
+.producto:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--tinta); }
+.producto .foto { position: relative; height: 180px; display: flex; align-items: center; justify-content: center; border-bottom: var(--borde); background: #d6efe8; }
+.producto .foto.verde { background: #cdf2df; }
+.producto .foto.amarillo { background: #ffedaa; }
+.producto .foto.rojo { background: #ffd2c6; }
+.producto .foto img { width: 100%; height: 100%; object-fit: cover; margin: 0; border-radius: 0; }
+.producto .foto .pez { width: 150px; color: var(--tinta); stroke-width: 3; }
+.producto .foto .semaforo { position: absolute; left: 12px; bottom: 12px; }
+.producto .cinta { position: absolute; top: 14px; right: 14px; background: var(--coral); color: var(--tinta); font-family: "Archivo Black", sans-serif;
+  padding: 6px 12px; border: var(--borde); border-radius: 10px; transform: rotate(6deg); box-shadow: 2px 2px 0 var(--tinta); }
+.producto .cuerpo { padding: 14px 16px 18px; }
+.producto h3 { font-size: 1.3rem; margin: 0 0 4px; }
+.descripcion { font-size: 0.9rem; margin: 0 0 6px; color: #4a5a6a; }
+.precio { font-family: "Archivo Black", sans-serif; font-size: 1.8rem; margin: 8px 0 12px; line-height: 1; }
+.precio s { font-family: "DM Sans", sans-serif; font-size: 1rem; font-weight: 400; color: var(--suave); margin-right: 8px; }
+.precio small { font-family: "DM Sans", sans-serif; font-size: 0.9rem; font-weight: 500; }
+
+/* Semáforo: etiquetas de precio */
+.semaforo { display: inline-block; padding: 3px 11px; border: var(--borde); border-radius: 8px; font-size: 0.78rem; font-weight: 700; color: var(--tinta); text-transform: uppercase; letter-spacing: 0.4px; }
+.verde { background: var(--menta); }
+.amarillo { background: var(--sol); }
+.rojo { background: #ff8a70; }
+.agotado, .vencido { background: #cfd5da; }
+
+/* Tablas, pedidos y avisos */
+.table { background: var(--blanco); border: var(--borde); border-radius: 14px; overflow: hidden; box-shadow: var(--sombra); --bs-table-bg: transparent; color: var(--tinta); }
+.table th { background: var(--tinta); color: var(--papel); border: 0; font-weight: 700; }
+.table td { border-color: #e4dccb; vertical-align: middle; }
+.badge.bg-success { background: var(--menta) !important; color: var(--tinta); border: var(--borde); border-radius: 8px; padding: 5px 10px; font-weight: 700; }
+.rejilla .tarjeta h2 { font-size: 2.2rem; margin: 6px 0 0; }
+.alert { border: var(--borde); border-radius: 14px; color: var(--tinta); }
+.mensaje { position: fixed; bottom: 18px; right: 18px; left: 18px; max-width: 420px; margin-left: auto; z-index: 30; background: var(--tinta) !important; color: var(--papel) !important;
+  border: 2px solid var(--tinta); border-left: 8px solid var(--coral); box-shadow: 4px 4px 0 rgba(16, 37, 58, 0.35); font-weight: 500; }
+.mensaje.alert-warning { border-left-color: var(--sol); }
+.mensaje.alert-danger { border-left-color: #ff3b30; }
+@media (max-width: 760px) {
+  .portada { grid-template-columns: 1fr; padding: 24px; }
+  .portada h1 { font-size: 2.2rem; }
+  h1 { font-size: 1.6rem; }
+}
+
+/* Ajustes de encabezado en pantallas medianas y celular */
+.semaforo { margin-right: 6px; }
+.producto .foto .semaforo { margin-right: 0; }
+@media (max-width: 1150px) {
+  header { gap: 8px 14px; }
+  header strong { order: 1; }
+  header span { order: 2; margin-left: auto; }
+  header nav { order: 3; width: 100%; }
+  header nav a { padding: 5px 12px; }
+}
+@media (max-width: 600px) {
+  header { padding: 8px 14px; }
+  header nav a { font-size: 0.9rem; padding: 4px 10px; }
+  .caja { padding: 22px; }
+  .portada { box-shadow: 4px 4px 0 var(--tinta); }
+}
+.portada-img { width: 100%; max-width: 330px; max-height: 260px; object-fit: cover; border-radius: 16px; border: 3px solid var(--tinta); box-shadow: 6px 6px 0 var(--tinta); transform: rotate(-3deg); }
+#pie-local { text-align: center; padding: 18px 12px; margin-top: 40px; border-top: 3px solid var(--tinta); font-size: 0.9rem; }
+#boton-whatsapp { position: fixed; right: 16px; bottom: 16px; background: #25d366; color: #fff; font-weight: 700; padding: 10px 16px; border-radius: 999px; border: 3px solid var(--tinta); box-shadow: 4px 4px 0 var(--tinta); text-decoration: none; z-index: 50; }
+@media print { header, #boton-whatsapp, #pie-local, button, .btn { display: none !important; } }

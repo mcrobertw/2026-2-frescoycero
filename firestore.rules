@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Funciones de ayuda ----------
+    function sesion() { return request.auth != null; }
+    function miPerfil() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data; }
+    function activo() { return sesion() && miPerfil().activo == true; }
+    function esAdmin() { return activo() && miPerfil().rol == 'administrador'; }
+
+    // Campos que cambiaron entre el documento viejo y el nuevo
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // El historial solo crece: se conserva lo anterior y se agrega una entrada
+    function historialCorrecto() {
+      return request.resource.data.historial.size() == resource.data.historial.size() + 1
+        && request.resource.data.historial.hasAll(resource.data.historial);
+    }
+
+    // La última entrada del historial debe ser del usuario y del estado nuevo
+    function ultimaEntradaCoincide() {
+      return request.resource.data.historial[request.resource.data.historial.size() - 1].estado_nuevo == request.resource.data.estado
+        && request.resource.data.historial[request.resource.data.historial.size() - 1].usuario_id == request.auth.uid;
+    }
+
+    // Los mismos pasos del patrón State que usa el código (ESTADOS en modelos.js)
+    function transicionValida(antes, despues, tipo) {
+      return (antes == 'pendiente' && despues in ['confirmado', 'cancelado'])
+        || (antes == 'confirmado' && despues in ['en_preparacion', 'cancelado'])
+        || (antes == 'en_preparacion' && tipo == 'delivery' && despues == 'en_camino')
+        || (antes == 'en_preparacion' && tipo == 'retiro' && despues == 'listo_para_retirar')
+        || (antes == 'en_camino' && tipo == 'delivery' && despues == 'entregado')
+        || (antes == 'listo_para_retirar' && tipo == 'retiro' && despues == 'entregado');
+    }
+
+    function esRepartidorActivo(id) {
+      return id is string
+        && get(/databases/$(database)/documents/usuarios/$(id)).data.rol == 'repartidor'
+        && get(/databases/$(database)/documents/usuarios/$(id)).data.activo == true;
+    }
+
+    // ---------- Usuarios ----------
+    match /usuarios/{id} {
+      allow get: if sesion() && (request.auth.uid == id || esAdmin());
+      allow list: if esAdmin();
+
+      // Al registrarse, solo se puede crear un CLIENTE y con el correo de la sesión.
+      // El administrador puede crear cuentas de cualquier rol (por ejemplo repartidores).
+      allow create: if request.resource.data.keys().hasOnly(['nombre', 'apellido', 'correo', 'rol', 'activo'])
+        && request.resource.data.activo == true
+        && ((esAdmin() && request.resource.data.rol in ['cliente', 'repartidor', 'administrador'])
+            || (sesion() && request.auth.uid == id
+                && request.resource.data.rol == 'cliente'
+                && request.resource.data.correo == request.auth.token.email));
+
+      // El administrador puede editar a los demás (nombre, apellido, rol y activo).
+      // En su propia cuenta solo puede cambiar el nombre y el apellido, así no se quita el rol
+      // ni se desactiva. Nadie cambia el correo. Los usuarios no se borran, se desactivan
+      // (la cuenta de Authentication solo se puede eliminar desde la consola de Firebase).
+      allow update: if esAdmin()
+        && ((request.auth.uid != id
+              && soloCambia(['nombre', 'apellido', 'rol', 'activo'])
+              && request.resource.data.rol in ['cliente', 'repartidor', 'administrador'])
+            || (request.auth.uid == id && soloCambia(['nombre', 'apellido'])));
+    }
+
+    // ---------- Catálogo ----------
+    match /productos/{id} {
+      allow read: if activo();
+      allow create, update: if esAdmin()
+        && request.resource.data.precio > 0
+        && request.resource.data.stock_actual >= 0;
+      allow delete: if esAdmin();
+    }
+    match /categorias/{id} {
+      allow read: if activo();
+      allow write: if esAdmin();
+    }
+    match /zonas_delivery/{id} {
+      allow read: if activo();
+      allow create, update: if esAdmin() && request.resource.data.tarifa >= 0;
+      allow delete: if esAdmin();
+    }
+
+    // ---------- Pedidos ----------
+    match /pedidos/{id} {
+      allow read: if esAdmin() || (activo() &&
+        (resource.data.cliente_id == request.auth.uid || resource.data.repartidor_id == request.auth.uid));
+
+      allow create: if activo() && miPerfil().rol in ['cliente', 'administrador']
+        && request.resource.data.cliente_id == request.auth.uid
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.repartidor_id == null
+        && request.resource.data.tipo in ['delivery', 'retiro']
+        && request.resource.data.total > 0
+        && request.resource.data.historial.size() == 1
+        && (request.resource.data.forma_pago == 'efectivo'
+            || (request.resource.data.forma_pago == 'transferencia'
+                && request.resource.data.comprobante_url is string));
+
+      // Nadie borra pedidos (no hay regla de delete)
+      allow update:
+        // Administrador: solo avanza el estado por un paso válido.
+        // No puede cambiar total, productos ni dirección.
+        if (esAdmin()
+            && soloCambia(['estado', 'historial', 'repartidor_id', 'lotes'])
+            && transicionValida(resource.data.estado, request.resource.data.estado, resource.data.tipo)
+            && historialCorrecto() && ultimaEntradaCoincide()
+            // El repartidor se asigna solo al pasar a "en_camino" y debe ser un repartidor activo
+            && ((request.resource.data.estado == 'en_camino' && esRepartidorActivo(request.resource.data.repartidor_id))
+                || (request.resource.data.estado != 'en_camino'
+                    && request.resource.data.repartidor_id == resource.data.repartidor_id))
+            // Los lotes se guardan solo al confirmar
+            && (request.resource.data.estado == 'confirmado'
+                || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lotes'])))
+
+        // Cliente: solo cancela su pedido mientras está pendiente
+        || (activo() && resource.data.cliente_id == request.auth.uid
+            && soloCambia(['estado', 'historial'])
+            && transicionValida(resource.data.estado, request.resource.data.estado, resource.data.tipo)
+            && request.resource.data.estado == 'cancelado'
+            && historialCorrecto() && ultimaEntradaCoincide())
+
+        // Repartidor asignado: solo avisa el tiempo o confirma la entrega
+        || (activo() && miPerfil().rol == 'repartidor'
+            && resource.data.repartidor_id == request.auth.uid
+            && resource.data.estado == 'en_camino'
+            && ((soloCambia(['tiempo_estimado'])
+                  && request.resource.data.tiempo_estimado in [5, 10, 15, 20, 30])
+                || (soloCambia(['estado', 'historial'])
+                  && transicionValida(resource.data.estado, request.resource.data.estado, resource.data.tipo)
+                  && historialCorrecto() && ultimaEntradaCoincide())));
+    }
+
+    // ---------- Bitácora de stock: solo se agrega ----------
+    match /movimientos_stock/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin()
+        && request.resource.data.usuario_id == request.auth.uid
+        && request.resource.data.tipo in ['entrada', 'salida', 'devolucion', 'baja', 'ajuste']
+        && request.resource.data.cantidad > 0;
+    }
+  }
+}

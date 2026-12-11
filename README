@@ -1,0 +1,143 @@
+Integrantes:
+-Anchundia Vera Luis Humberto
+-Flores Lucas Julio Alexander
+-García Hernández Christopher Fernando
+-Mera Castro Cristopher Alexis
+-Pibaque Carreño Thiago Eddu
+
+
+# Fresco y Cero
+
+Sistema web para una pescadería. Los clientes ven el catálogo de pescado y mariscos (albacora, picudo, gacho, camarón...), hacen su pedido para delivery o para retirar, y siguen el estado hasta que les llega.
+
+Proyecto de la materia Análisis y Diseño de Base de Datos / Modelado Orientado a Objetos, 3er semestre.
+
+Integrantes: (escribir los nombres)
+Docente: (escribir)
+
+## Qué tiene de especial: el semáforo de frescura
+
+Cada producto tiene una fecha (de captura si es pescado fresco, de caducidad si viene empacado) y según los días que pasan cambia de color:
+
+| Color | Etiqueta en pantalla | Pescado fresco (días desde la captura) | Empacado (días para caducar) | Descuento |
+|---|---|---|---|---|
+| Verde | Ultra instinto | 0 a 1 | más de 14 | 0% |
+| Amarillo | Freezer | 2 a 30 | de 4 a 14 | 15% |
+| Rojo | Cooler | 31 a 60 | de 0 a 3 | 30% |
+| Vencido | Vencido | más de 60 | ya caducó | no se vende |
+
+La idea es que lo que está en Ultra instinto se venda a precio normal y lo que pasa a Freezer o a Cooler se venda con descuento, en vez de perderse. Los productos en rojo (Cooler) salen aparte, en "Ofertas del congelador". Se vende por libras, de media en media.
+
+Los nombres de las etiquetas se cambian en `etiquetaEstado()` de `public/js/modelos.js` y en la leyenda de `catalogo.html`. Los pedidos antiguos conservan la etiqueta con la que se compraron.
+
+Los días y los porcentajes están al inicio de `public/js/modelos.js` (`DIAS_FRESCO`, `DIAS_CONGELADO`, `DIAS_MAXIMO` y `DESCUENTOS`). Son valores de ejemplo que pusimos nosotros, hay que confirmarlos con un vendedor real. El semáforo solo calcula con las fechas, no reemplaza revisar el pescado ni mantener la cadena de frío.
+
+## Tecnologías
+
+HTML, CSS con Bootstrap, JavaScript, Firebase (Authentication, Firestore y Hosting) y Cloudinary para las fotos. Las tipografías vienen de Google Fonts. La imagen de portada y el ícono de la pestaña son propios (`public/image/` y `public/favicon.png`).
+
+## Funciones del cliente y del local
+
+- Catálogo con búsqueda, filtro por categoría y orden por precio o por nombre.
+- Descripción corta en cada producto.
+- Pedido mínimo de $5 en el checkout (solo se valida en el navegador).
+- Botón de WhatsApp y pie de página con los datos del local.
+- Botón para imprimir el detalle de un pedido.
+- Aviso al administrador de los productos que están por acabarse (5 libras o menos) y de los que ya no están en verde.
+
+## Cómo instalarlo
+
+1. Crear un proyecto en Firebase y activar Authentication (correo y contraseña) y Firestore (modo producción).
+2. Registrar una app web y pegar los datos en `public/js/firebase-config.js`.
+3. En Cloudinary crear un upload preset "unsigned" y poner el cloud name y el preset en el mismo archivo.
+4. Poner el ID del proyecto en `.firebaserc`.
+5. En la terminal: `firebase login` y luego `firebase deploy --only "firestore:rules"`.
+6. Probar en local con `firebase serve --only hosting` y abrir http://localhost:5000 (no abrir los HTML con doble clic). Para publicar: `firebase deploy`.
+
+Dirección publicada: https://fresco-y-cero.web.app
+
+Primera vez:
+1. Registrarse en la página.
+2. En Firestore, colección `usuarios`, cambiar el campo `rol` de nuestro usuario a `administrador`. Cerrar sesión y entrar otra vez.
+3. En la consola del navegador (F12) escribir `cargarDatosIniciales()`.
+4. Crear un repartidor desde Usuarios y los productos desde Productos.
+
+## Roles y qué puede hacer cada uno
+
+| Rol | Puede |
+|---|---|
+| Cliente | Ver el catálogo, usar el carrito, hacer pedidos, ver sus pedidos y cancelar los que están pendientes |
+| Repartidor | Ver solo sus entregas, avisar el tiempo estimado y confirmar la entrega |
+| Administrador | Todo lo del cliente, crear, editar y eliminar productos, categorías y zonas, crear y editar usuarios (y desactivarlos), y avanzar el estado de los pedidos |
+
+Límites del administrador (están en `firestore.rules`, no solo en el código):
+- No puede cambiar el total, los productos ni la dirección de un pedido ya hecho.
+- Solo puede cambiar el estado siguiendo los pasos permitidos (por ejemplo, de pendiente no puede pasar directo a entregado).
+- Solo puede asignar como repartidor a una cuenta que tenga ese rol y esté activa.
+- No puede borrar pedidos ni usuarios. Los pedidos son el registro de las ventas y los usuarios se desactivan. La cuenta de Authentication solo se puede eliminar desde la consola de Firebase.
+- En su propia cuenta solo puede cambiar el nombre y el apellido, no el rol ni si está activa.
+- La bitácora `movimientos_stock` solo permite agregar registros.
+- El historial de cada pedido solo crece, no se puede borrar ni editar lo anterior.
+
+El repartidor solo puede tocar los pedidos que tiene asignados y que están en camino. El cliente solo puede cancelar su pedido mientras está pendiente.
+
+El atajo Ctrl+Shift+A solo sirve para llegar rápido al panel. Una persona que mire el código puede ver la ruta, así que lo que protege los datos son las reglas.
+
+## Modelado orientado a objetos
+
+| Concepto | Dónde | Cómo lo usamos |
+|---|---|---|
+| Herencia | `modelos.js` | `Cliente` y `Repartidor` heredan de `Usuario`. `Administrador` hereda de `Cliente` porque también puede comprar. `PescadoFresco` y `ProductoEmpacado` heredan de `Producto`. |
+| Polimorfismo | `modelos.js` | Se llama igual a `calcularEstado()`, `etiquetaEstado()`, `paginaInicio()` y `enlacesMenu()`, y cada clase responde a su manera. |
+| Patrón State | `ESTADOS` en `modelos.js` y `cambiarEstado()` en `db.js` | Cada estado sabe a cuáles puede pasar, según sea delivery o retiro. |
+| Patrón Strategy | `PagoEfectivo` y `PagoTransferencia` en `modelos.js` | El checkout llama a `validar()` y `obtenerComprobante()` sin importar la forma de pago. |
+| Encapsulamiento | `db.js` | Las páginas piden los datos con las funciones de `db.js` y no consultan Firestore directamente (salvo el login). |
+
+## Instalación en otro equipo (laptop del docente)
+
+La base de datos y el login están en Firebase, así que en la otra laptop solo hay que servir la carpeta `public` y tener internet. Hay que abrirla siempre como `localhost`, porque Firebase Authentication no acepta direcciones IP. Opciones que preparamos:
+
+- Con pendrive en Windows: carpeta `servidor-portatil` (servidor de Node de unas 30 líneas) con `iniciar.bat`.
+- Con pendrive y XAMPP, copiando el contenido de `public` en `htdocs`.
+- En una laptop con Linux: nginx en `/var/www/html`, o `python3 -m http.server`.
+- Como respaldo, la dirección publicada de arriba.
+
+## Base de datos (Firestore)
+
+- `usuarios`: nombre, apellido, correo, rol, activo. La contraseña la guarda Firebase Authentication.
+- `productos`: nombre, descripcion, precio, unidad, stock_actual, activo, imagen_url, categoria_id, tipo (`fresco` o `empacado`) y fecha_captura o fecha_caducidad.
+- `pedidos`: datos del cliente, tipo, estado, detalles (los productos van dentro del pedido), subtotal, tarifa_envio, total, dirección, forma de pago, comprobante, repartidor y el historial de estados.
+- `categorias`: nombre, descripcion, activo.
+- `zonas_delivery`: nombre, tarifa, activo.
+- `movimientos_stock`: producto, tipo (entrada, salida, devolución, baja o ajuste), cantidad, motivo, usuario y fecha.
+
+Decisiones:
+- El precio con descuento y el color no se guardan en el producto porque cambian con los días, se calculan al mostrarlo.
+- En el pedido sí se copian el precio, el nombre y la etiqueta, para que si después cambia el precio el pedido viejo no cambie.
+- El stock se descuenta al confirmar el pedido, en una transacción junto con el cambio de estado. Si se cancela un pedido confirmado, las libras vuelven, salvo que ya haya entrado un lote nuevo del producto.
+- Cada producto maneja un solo lote a la vez. "Nuevo ingreso" da de baja lo que quedaba.
+- "Ajustar libras" corrige el stock cuando lo contado no coincide, y deja el cambio en la bitácora.
+- Si se elimina un producto, los pedidos viejos no se dañan porque guardan una copia del nombre y del precio. Si un pedido pendiente tiene un producto eliminado, no se puede confirmar. Una categoría con productos no se puede eliminar.
+
+## Flujo de un pedido
+
+1. El cliente agrega productos al carrito y confirma el pedido (delivery o retiro, efectivo o transferencia).
+2. El pedido queda pendiente.
+3. El administrador lo confirma (revisa el comprobante si pagó por transferencia). Aquí se descuenta el stock.
+4. Pasa a preparación.
+5. Si es delivery, el administrador elige un repartidor y pasa a en camino. Si es retiro, pasa a listo para retirar.
+6. El repartidor (o el administrador, en retiro) marca entregado.
+7. El cliente ve todo el avance en "Mis pedidos".
+
+## Limitaciones
+
+- El precio y el total se calculan en el navegador y las reglas no los comparan con el catálogo, entonces alguien con conocimientos podría alterarlos al hacer el pedido. Por eso el administrador debe revisar el pedido antes de confirmar. Se arreglaría calculando en un servidor.
+- El administrador puede cambiar el stock de un producto directamente, porque el stock está en el mismo documento del precio. Las reglas solo piden que no sea negativo.
+- Al eliminar un producto, la foto sigue en Cloudinary. Hay que borrarla desde su panel.
+- Las reglas de Firestore todavía no las hemos probado en el Firebase real.
+- No se verifica que el correo exista.
+- El preset de Cloudinary sin firma permite subir imágenes a quien lo conozca. En las pruebas usamos comprobantes falsos.
+- La frescura se revisa al confirmar el pedido, no otra vez al entregar.
+- El pedido mínimo también se valida solo en el navegador.
+- Todavía no hay pago en línea, notificaciones al cliente ni recuperación de contraseña.
+- La instalación en Windows (`iniciar.bat`, XAMPP) no la hemos probado en la laptop del docente todavía.
